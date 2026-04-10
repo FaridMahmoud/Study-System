@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyHub - لوحة الدراسة المثالية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&amp;display=swap');
+        
+        :root { font-family: 'Cairo', system-ui, sans-serif; }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, transform, box-shadow;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 200ms;
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.15);
+        }
+        
+        .sidebar-link {
+            position: relative;
+        }
+        .sidebar-link.active::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 32px;
+            background: linear-gradient(to bottom, #14b8a6, #22d3ee);
+            border-top-right-radius: 9999px;
+            border-bottom-right-radius: 9999px;
+        }
+        
+        .modal {
+            animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        @keyframes modalPop {
+            0% { transform: scale(0.92) translateY(30px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* ====================== إصلاح الخطوط في الدارك مود ====================== */
+        .dark input,
+        .dark select,
+        .dark textarea {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #e2e8f0 !important;
+        }
+        
+        .dark input::placeholder,
+        .dark textarea::placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
+        }
+
+        .accent-teal { color: #14b8a6; }
+        
+        .content-text {
+            line-height: 1.75;
+            font-size: 1.05rem;
+        }
+        
+        .timer-circle {
+            transition: stroke-dashoffset 0.8s linear;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <div class="w-72 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shadow-2xl z-50">
+            <div class="px-8 py-6 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                <div class="w-11 h-11 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-3xl flex items-center justify-center text-white text-4xl shadow-xl shadow-teal-500/30">🌱</div>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-[-1px]">StudyHub</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 -mt-0.5">دراسة هادئة • تركيز عالي</p>
+                </div>
+            </div>
+            
+            <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                <a onclick="navigateTo('dashboard')" id="nav-dashboard" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800 active"><i class="fa-solid fa-house w-5"></i><span>الرئيسية</span></a>
+                <a onclick="navigateTo('schedule')" id="nav-schedule" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-calendar w-5"></i><span>المواعيد</span></a>
+                <a onclick="navigateTo('subjects')" id="nav-subjects" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-book w-5"></i><span>المواد</span></a>
+                <a onclick="navigateTo('tasks')" id="nav-tasks" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-list-check w-5"></i><span>المهام</span></a>
+                <a onclick="navigateTo('grades')" id="nav-grades" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-chart-bar w-5"></i><span>التقييمات</span></a>
+                <a onclick="navigateTo('pomodoro')" id="nav-pomodoro" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-clock w-5"></i><span>بومودورو</span></a>
+                <a onclick="navigateTo('notes')" id="nav-notes" class="sidebar-link flex items-center gap-3 px-5 py-4 text-base font-medium rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-note-sticky w-5"></i><span>الملاحظات</span></a>
+            </nav>
+            
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <div class="flex items-center gap-1"><span class="live-dot w-2 h-2 bg-teal-400 rounded-full inline-block"></span>جاهز للتركيز</div>
+                    <div onclick="resetAllData()" class="cursor-pointer hover:text-red-400 flex items-center gap-1"><i class="fa-solid fa-rotate-right"></i><span>مسح الكل</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <div class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <h2 id="page-title" class="text-2xl font-semibold">الرئيسية</h2>
+                    <div id="current-date" class="text-sm text-slate-500 dark:text-slate-400 font-medium"></div>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div onclick="showSearchModal()" class="flex items-center bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-6 h-10 rounded-3xl text-sm cursor-pointer gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i><span>ابحث في أي شيء...</span>
+                    </div>
+                    <button onclick="toggleDarkMode()" id="theme-toggle" class="w-10 h-10 flex items-center justify-center rounded-3xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xl"><i class="fa-solid fa-moon"></i></button>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <div class="font-semibold text-sm">مرحباً بك</div>
+                            <div class="text-xs text-teal-500">طالب • السنة الثالثة</div>
+                        </div>
+                        <div class="w-9 h-9 bg-gradient-to-br from-teal-400 to-cyan-400 rounded-3xl flex items-center justify-center text-white text-2xl">👋</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="main-content" class="flex-1 overflow-auto p-8 bg-slate-50 dark:bg-slate-950"></div>
+        </div>
+    </div>
+    
+    <!-- Modal -->
+    <div id="modal" onclick="if(event.target.id === 'modal') hideModal()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xl z-[9999] flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()" id="modal-content" class="modal bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden"></div>
+    </div>
+    
+    <!-- Toast -->
+    <div id="toast" onclick="this.classList.add('hidden')" class="hidden fixed bottom-8 right-8 bg-teal-600 text-white px-8 py-4 rounded-3xl shadow-2xl flex items-center gap-3 text-sm font-medium z-[10000]">
+        <i class="fa-solid fa-check-circle"></i>
+        <span id="toast-text"></span>
+    </div>
+
+    <script>
+        let data = {
+            subjects: [],
+            tasks: [],
+            lectures: [],
+            exams: [],
+            grades: {},
+            notes: {},
+            pomodoroSettings: { work: 25, break: 5, longBreak: 15, sessions: 4 },
+            streak: 7
+        };
+        
+        let currentPage = 'dashboard';
+        let currentSubjectId = null;
+        let pomodoroTimer = null;
+        let pomodoroTimeLeft = 25 * 60;
+        let pomodoroIsRunning = false;
+        let pomodoroMode = 'work';
+        let pomodoroSessionCount = 0;
+
+        const studyTips = [
+            "ركز 25 دقيقة ثم خذ استراحة 5 دقائق – تقنية بومودورو مجربة",
+            "اكتب ملخصاً بكلماتك الخاصة بعد كل محاضرة",
+            "استخدم تقنية Feynman: شرح الموضوع كأنك تشرحه لطفل",
+            "راجع المواد كل 24 ساعة ثم كل 7 أيام",
+            "نام جيداً… الذاكرة تثبت أثناء النوم"
+        ];
+
+        function loadSampleData() {
+            data.subjects = [
+                { id: 's1', name: 'رياضيات تحليلية', color: '#14b8a6', icon: '📐' },
+                { id: 's2', name: 'فيزياء حديثة', color: '#22d3ee', icon: '⚛️' },
+                { id: 's3', name: 'تاريخ مصر الحديث', color: '#a78bfa', icon: '🏛️' },
+                { id: 's4', name: 'لغة إنجليزية', color: '#f472b6', icon: '🇬🇧' },
+                { id: 's5', name: 'برمجة تطبيقات', color: '#67e8f9', icon: '💻' }
+            ];
+            data.tasks = [
+                { id: 't1', title: 'حل 10 تمارين تفاضل', subjectId: 's1', due: '2026-04-15', completed: false },
+                { id: 't2', title: 'إعداد عرض تقديمي عن النسبية', subjectId: 's2', due: '2026-04-18', completed: true }
+            ];
+            data.lectures = [
+                { id: 'l1', subjectId: 's1', title: 'التفاضل والتكامل', date: '2026-04-13', time: '10:00', duration: '90' }
+            ];
+            data.exams = [
+                { id: 'e1', subjectId: 's1', title: 'امتحان منتصف الفصل', date: '2026-04-22', time: '09:00' }
+            ];
+            data.grades = { 's1': [{ name: 'اختبار 1', score: 92, max: 100, date: '2026-03-10' }] };
+            data.notes = { 's1': [{ id: 'n1', title: 'مشتقات مهمة', content: 'تذكر قاعدة السلسلة!', date: '2026-04-05' }] };
+            saveData();
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('studyhub_v32');
+            if (saved) data = JSON.parse(saved);
+            else loadSampleData();
+        }
+        function saveData() { localStorage.setItem('studyhub_v32', JSON.stringify(data)); }
+        function resetAllData() {
+            if (confirm('مسح كل البيانات نهائياً؟')) {
+                localStorage.removeItem('studyhub_v32');
+                location.reload();
+            }
+        }
+
+        function renderDashboard() {
+            const tip = studyTips[Math.floor(Math.random() * studyTips.length)];
+            const pendingTasks = data.tasks.filter(t => !t.completed).slice(0, 4);
+            const upcoming = [...data.lectures.slice(0, 2), ...data.exams.slice(0, 1)];
+            
+            return `
+            <div class="max-w-screen-2xl mx-auto">
+                <div class="bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-3xl p-8 mb-8 flex justify-between items-center shadow-xl">
+                    <div>
+                        <h1 class="text-4xl font-bold mb-1">صباح الخير 👋</h1>
+                        <p class="text-teal-100">جاهز ليوم دراسي مثمر؟ اليوم فرصة جديدة!</p>
+                    </div>
+                    <div onclick="navigateTo('pomodoro')" class="bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-3xl px-7 py-4 flex items-center gap-4 cursor-pointer">
+                        <i class="fa-solid fa-seedling text-3xl"></i>
+                        <div>
+                            <div class="text-xs opacity-75">ابدأ بومودورو الآن</div>
+                            <div class="font-semibold text-xl">25 دقيقة تركيز</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-12 gap-6">
+                    <div class="col-span-12 lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-7">
+                        <div class="flex justify-between mb-6">
+                            <h3 class="text-xl font-semibold">المواعيد القادمة</h3>
+                            <button onclick="navigateTo('schedule')" class="text-teal-600 text-sm">عرض الكل →</button>
+                        </div>
+                        <div class="space-y-4">
+                            ${upcoming.map(item => {
+                                const sub = data.subjects.find(s => s.id === item.subjectId) || {icon: '📖', color: '#14b8a6', name: 'مادة'};
+                                const isExam = !!item.time && !item.duration;
+                                return `
+                                <div class="flex gap-5 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl items-center">
+                                    <div class="text-4xl" style="color:${sub.color}">${sub.icon}</div>
+                                    <div class="flex-1">
+                                        <div class="font-semibold">${item.title}</div>
+                                        <div class="text-sm text-slate-500">${sub.name} • ${item.date} ${item.time ? `| ${item.time}` : ''}</div>
+                                    </div>
+                                    ${isExam ? `<span class="px-5 py-1 bg-red-100 text-red-600 rounded-3xl text-xs font-medium">امتحان</span>` : `<span class="text-teal-500">${item.duration} د</span>`}
+                                </div>`;
+                            }).join('') || `<p class="py-12 text-center text-slate-400">لا مواعيد اليوم… وقت رائع للمراجعة!</p>`}
+                        </div>
+                    </div>
+                    <div class="col-span-12 lg:col-span-5 space-y-6">
+                        <div class="bg-white dark:bg-slate-900 rounded-3xl p-7">
+                            <h3 class="font-semibold mb-6">المهام المتبقية</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                ${pendingTasks.map(t => {
+                                    const sub = data.subjects.find(s => s.id === t.subjectId) || {};
+                                    return `
+                                    <div onclick="editTask('${t.id}')" class="card-hover cursor-pointer bg-slate-50 dark:bg-slate-800 rounded-3xl p-5">
+                                        <div class="flex justify-between items-start">
+                                            <div class="font-medium">${t.title}</div>
+                                            <input type="checkbox" ${t.completed ? 'checked' : ''} onclick="event.stopImmediatePropagation(); toggleTaskComplete('${t.id}')" class="accent-teal-500">
+                                        </div>
+                                        <div class="text-xs text-slate-400 mt-6">${sub.name || ''} • ${t.due}</div>
+                                    </div>`;
+                                }).join('') || `<div class="col-span-2 text-center py-12 text-teal-500">مبروك! كل المهام مكتملة 🎉</div>`}
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 rounded-3xl p-7 text-center">
+                            <div class="text-xs uppercase tracking-widest text-teal-500 mb-2">نصيحة اليوم</div>
+                            <p class="content-text">${tip}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderSchedule() {
+            return `
+            <div class="max-w-screen-2xl mx-auto">
+                <div class="flex justify-between mb-8">
+                    <h2 class="text-3xl font-bold">المواعيد والامتحانات</h2>
+                    <div class="flex gap-3">
+                        <button onclick="showAddLectureModal()" class="px-6 py-3 bg-white dark:bg-slate-800 border rounded-3xl flex items-center gap-2">+ محاضرة</button>
+                        <button onclick="showAddExamModal()" class="px-6 py-3 bg-teal-600 text-white rounded-3xl flex items-center gap-2">+ امتحان</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-teal-600 mb-4 flex items-center gap-2"><i class="fa-solid fa-book"></i> المحاضرات</h3>
+                        <div class="space-y-4">
+                            ${data.lectures.map(l => {
+                                const sub = data.subjects.find(s => s.id === l.subjectId) || {name:'', icon:'📖'};
+                                return `
+                                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 flex justify-between items-center card-hover">
+                                    <div class="flex gap-4">
+                                        <div class="text-4xl">${sub.icon}</div>
+                                        <div>
+                                            <div class="font-semibold">${l.title}</div>
+                                            <div class="text-sm text-slate-500">${sub.name} • ${l.date} | ${l.time}</div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs bg-teal-100 text-teal-600 px-4 py-1 rounded-3xl">${l.duration} دقيقة</span>
+                                        <button onclick="event.stopImmediatePropagation(); deleteLecture('${l.id}')" class="ml-4 text-red-400"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                </div>`;
+                            }).join('') || `<p class="text-slate-400 py-12 text-center">لا محاضرات بعد</p>`}
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-red-500 mb-4 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> الامتحانات</h3>
+                        <div class="space-y-4">
+                            ${data.exams.map(e => {
+                                const sub = data.subjects.find(s => s.id === e.subjectId) || {name:'', icon:'📖'};
+                                return `
+                                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 flex justify-between items-center card-hover">
+                                    <div class="flex gap-4">
+                                        <div class="text-4xl">${sub.icon}</div>
+                                        <div>
+                                            <div class="font-semibold">${e.title}</div>
+                                            <div class="text-sm text-slate-500">${sub.name} • ${e.date} | ${e.time}</div>
+                                        </div>
+                                    </div>
+                                    <button onclick="event.stopImmediatePropagation(); deleteExam('${e.id}')" class="text-red-400"><i class="fa-solid fa-trash"></i></button>
+                                </div>`;
+                            }).join('') || `<p class="text-slate-400 py-12 text-center">لا امتحانات بعد</p>`}
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderSubjects() {
+            return `
+            <div class="max-w-screen-2xl mx-auto">
+                <div class="flex justify-between mb-8 items-end">
+                    <h2 class="text-3xl font-bold">المواد الدراسية</h2>
+                    <button onclick="showAddSubjectModal()" class="bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-8 py-3.5 rounded-3xl flex items-center gap-2 text-lg">+ مادة جديدة</button>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                    ${data.subjects.map(subject => `
+                    <div onclick="openSubjectDetail('${subject.id}')" class="card-hover bg-white dark:bg-slate-900 rounded-3xl p-6 cursor-pointer">
+                        <div class="flex justify-between">
+                            <div style="background-color:${subject.color}20; color:${subject.color}" class="text-5xl w-16 h-16 rounded-3xl flex items-center justify-center">${subject.icon}</div>
+                            <i onclick="event.stopImmediatePropagation(); deleteSubject('${subject.id}')" class="fa-solid fa-xmark text-slate-300 hover:text-red-400 text-2xl"></i>
+                        </div>
+                        <h4 class="text-2xl font-semibold mt-8">${subject.name}</h4>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        function renderTasks() {
+            return `
+            <div class="max-w-screen-2xl mx-auto">
+                <div class="flex justify-between mb-8">
+                    <h2 class="text-3xl font-bold">المهام</h2>
+                    <button onclick="showAddTaskModal()" class="bg-teal-600 text-white px-8 py-3 rounded-3xl flex items-center gap-2">+ مهمة جديدة</button>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b text-xs text-slate-400">
+                                <th class="text-right py-6 px-8 font-normal">المهمة</th>
+                                <th class="text-right py-6 px-8 font-normal">المادة</th>
+                                <th class="text-right py-6 px-8 font-normal">الموعد</th>
+                                <th class="py-6 px-8 text-center font-normal">حالة</th>
+                                <th class="w-12"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.tasks.map(task => {
+                                const sub = data.subjects.find(s => s.id === task.subjectId) || {};
+                                return `
+                                <tr onclick="editTask('${task.id}')" class="border-b hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                                    <td class="py-6 px-8 font-medium">${task.title}</td>
+                                    <td class="py-6 px-8">${sub.icon ? `<span style="background:${sub.color}20;color:${sub.color}" class="px-5 py-1 rounded-3xl text-sm">${sub.icon} ${sub.name}</span>` : ''}</td>
+                                    <td class="py-6 px-8 text-amber-500">${task.due}</td>
+                                    <td class="py-6 px-8 text-center"><input type="checkbox" ${task.completed ? 'checked' : ''} onclick="event.stopImmediatePropagation(); toggleTaskComplete('${task.id}')" class="w-5 h-5 accent-teal-500"></td>
+                                    <td class="py-6 px-8"><i onclick="event.stopImmediatePropagation(); deleteTask('${task.id}')" class="fa-solid fa-trash text-slate-300 hover:text-red-400"></i></td>
+                                </tr>`;
+                            }).join('') || `<tr><td colspan="5" class="py-20 text-center text-slate-400">لا توجد مهام… ابدأ بإضافتها!</td></tr>`}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
+
+        function renderGrades() {
+            let html = `<div class="max-w-screen-2xl mx-auto"><h2 class="text-3xl font-bold mb-8">التقييمات والدرجات</h2>`;
+            data.subjects.forEach(sub => {
+                const g = data.grades[sub.id] || [];
+                let avg = g.length ? Math.round(g.reduce((a,b) => a + b.score, 0) / g.length) : 0;
+                html += `
+                <div class="mb-8 bg-white dark:bg-slate-900 rounded-3xl p-7">
+                    <div class="flex justify-between mb-6">
+                        <div class="flex items-center gap-4">
+                            <span class="text-4xl">${sub.icon}</span>
+                            <span class="text-2xl font-semibold">${sub.name}</span>
+                        </div>
+                        <div class="text-6xl font-bold text-teal-500">${avg}<span class="text-base align-top ml-1">%</span></div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-4">
+                        ${g.map(grade => `
+                        <div class="bg-slate-50 dark:bg-slate-800 rounded-2xl p-4 text-center">
+                            <div class="text-xs text-slate-400">${grade.name}</div>
+                            <div class="text-3xl font-semibold">${grade.score}/${grade.max}</div>
+                            <div class="text-xs text-slate-400">${grade.date}</div>
+                        </div>`).join('') || `<div class="col-span-4 py-10 text-slate-400">لم تضف درجات بعد</div>`}
+                    </div>
+                    <button onclick="showAddGradeModal('${sub.id}')" class="mt-6 text-teal-600 flex items-center gap-1 text-sm"><i class="fa-solid fa-plus"></i> إضافة تقييم</button>
+                </div>`;
+            });
+            return html + `</div>`;
+        }
+
+        function renderPomodoro() {
+            const min = Math.floor(pomodoroTimeLeft / 60);
+            const sec = pomodoroTimeLeft % 60;
+            const total = pomodoroMode === 'work' ? data.pomodoroSettings.work * 60 : data.pomodoroSettings.break * 60;
+            const progress = (pomodoroTimeLeft / total) * 100;
+            
+            return `
+            <div class="max-w-md mx-auto text-center pt-12">
+                <div class="inline-flex bg-white dark:bg-slate-900 rounded-3xl p-1 mb-10 shadow-inner">
+                    <div onclick="setPomodoroMode('work')" class="${pomodoroMode==='work' ? 'bg-teal-500 text-white' : 'text-slate-400'} px-10 py-3 rounded-3xl cursor-pointer">تركيز</div>
+                    <div onclick="setPomodoroMode('break')" class="${pomodoroMode==='break' ? 'bg-teal-500 text-white' : 'text-slate-400'} px-10 py-3 rounded-3xl cursor-pointer">استراحة</div>
+                </div>
+                <div class="relative w-80 h-80 mx-auto">
+                    <svg class="w-80 h-80 -rotate-90" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="88" fill="none" stroke="#e2e8f0" stroke-width="18" class="dark:stroke-slate-700"/>
+                        <circle cx="100" cy="100" r="88" fill="none" stroke="#14b8a6" stroke-width="18" stroke-dasharray="552.92" stroke-dashoffset="${552.92 * (1 - progress/100)}" stroke-linecap="round" class="timer-circle"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col justify-center items-center">
+                        <div class="text-8xl font-bold tabular-nums">${min}:${sec < 10 ? '0' : ''}${sec}</div>
+                        <div class="text-teal-500 uppercase text-sm tracking-[2px]">${pomodoroMode === 'work' ? 'ركز الآن' : 'استرخِ'}</div>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-6 mt-12">
+                    <button onclick="togglePomodoro()" class="px-12 py-6 text-2xl bg-teal-500 text-white rounded-3xl flex items-center gap-3 font-medium">${pomodoroIsRunning ? '⏸️ إيقاف' : '▶️ ابدأ'}</button>
+                    <button onclick="resetPomodoro()" class="px-8 py-6 text-3xl border rounded-3xl border-slate-300 dark:border-slate-700">⟳</button>
+                </div>
+            </div>`;
+        }
+
+        function renderNotes() {
+            let html = `<div class="max-w-screen-2xl mx-auto"><h2 class="text-3xl font-bold mb-8">الملاحظات</h2>`;
+            Object.keys(data.notes).forEach(id => {
+                const sub = data.subjects.find(s => s.id === id);
+                if (!sub) return;
+                const notesList = data.notes[id];
+                html += `
+                <div class="mb-12">
+                    <div class="flex items-center gap-4 mb-6">
+                        <span class="text-4xl">${sub.icon}</span>
+                        <span class="font-semibold text-2xl">${sub.name}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${notesList.map(note => `
+                        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 card-hover">
+                            <div class="flex justify-between text-xs"><span>${note.date}</span> <span onclick="deleteNote('${id}','${note.id}');" class="cursor-pointer text-red-400">🗑️</span></div>
+                            <div class="font-semibold mt-3">${note.title}</div>
+                            <p class="content-text mt-4">${note.content}</p>
+                        </div>`).join('')}
+                    </div>
+                    <button onclick="showAddNoteModal('${id}')" class="mt-6 flex items-center gap-2 text-teal-600"><i class="fa-solid fa-plus"></i> ملاحظة جديدة</button>
+                </div>`;
+            });
+            return html + (Object.keys(data.notes).length === 0 ? `<p class="text-center py-20 text-slate-400">ابدأ بإضافة ملاحظاتك الآن</p>` : '') + `</div>`;
+        }
+
+        function openSubjectDetail(id) {
+            currentSubjectId = id;
+            const sub = data.subjects.find(s => s.id === id);
+            const tasks = data.tasks.filter(t => t.subjectId === id);
+            const notesList = data.notes[id] || [];
+            
+            const html = `
+            <div class="fixed inset-0 bg-black/70 flex items-center justify-center z-[11000]">
+                <div onclick="event.stopImmediatePropagation()" class="bg-white dark:bg-slate-900 rounded-3xl max-w-4xl w-full mx-6 max-h-[90vh] overflow-auto">
+                    <div class="sticky top-0 bg-white dark:bg-slate-900 border-b px-8 py-6 flex justify-between z-10">
+                        <div class="flex items-center gap-4">
+                            <span class="text-5xl">${sub.icon}</span>
+                            <div>
+                                <h2 class="text-3xl font-bold">${sub.name}</h2>
+                                <p class="text-slate-400">تفاصيل المادة</p>
+                            </div>
+                        </div>
+                        <button onclick="hideSubjectDetail()" class="text-4xl text-slate-300">×</button>
+                    </div>
+                    <div class="p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-2">
+                            <h4 class="font-semibold mb-4 flex items-center"><i class="fa-solid fa-note-sticky mr-2"></i> ملاحظاتي</h4>
+                            <div class="space-y-4">
+                                ${notesList.map(n => `
+                                <div class="bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl">
+                                    <div class="flex justify-between"><span class="text-xs">${n.date}</span><span onclick="deleteNote('${id}','${n.id}'); hideSubjectDetail()" class="cursor-pointer text-red-400">حذف</span></div>
+                                    <div class="font-medium mt-2">${n.title}</div>
+                                    <p class="content-text">${n.content}</p>
+                                </div>`).join('') || `<p class="py-8 text-slate-400">لا ملاحظات بعد</p>`}
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold mb-4">المهام المرتبطة</h4>
+                            ${tasks.map(t => `<div onclick="editTask('${t.id}'); hideSubjectDetail()" class="mb-3 bg-slate-50 dark:bg-slate-800 p-4 rounded-2xl cursor-pointer flex justify-between">${t.title} <span class="${t.completed ? 'text-teal-500' : 'text-amber-500'}">${t.completed ? '✔️' : '⏳'}</span></div>`).join('') || `<p class="text-slate-400">لا مهام مرتبطة</p>`}
+                            <button onclick="showAddNoteModal('${id}'); hideSubjectDetail()" class="mt-8 w-full py-4 bg-teal-600 text-white rounded-3xl">+ ملاحظة جديدة</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            document.getElementById('main-content').innerHTML = html;
+        }
+
+        function hideSubjectDetail() { navigateTo('subjects'); }
+
+        function navigateTo(page) {
+            currentPage = page;
+            document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+            const active = document.getElementById('nav-' + page);
+            if (active) active.classList.add('active');
+            const titleMap = { dashboard: 'الرئيسية', schedule: 'المواعيد', subjects: 'المواد', tasks: 'المهام', grades: 'التقييمات', pomodoro: 'بومودورو', notes: 'الملاحظات' };
+            document.getElementById('page-title').innerText = titleMap[page];
+            
+            let html = '';
+            if (page === 'dashboard') html = renderDashboard();
+            else if (page === 'schedule') html = renderSchedule();
+            else if (page === 'subjects') html = renderSubjects();
+            else if (page === 'tasks') html = renderTasks();
+            else if (page === 'grades') html = renderGrades();
+            else if (page === 'pomodoro') html = renderPomodoro();
+            else if (page === 'notes') html = renderNotes();
+            
+            document.getElementById('main-content').innerHTML = html;
+        }
+
+        function toggleDarkMode() {
+            const dark = document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-toggle').querySelector('i');
+            icon.classList.toggle('fa-moon', !dark);
+            icon.classList.toggle('fa-sun', dark);
+            localStorage.setItem('darkMode', dark);
+        }
+
+        function showModal(inner) {
+            document.getElementById('modal-content').innerHTML = inner;
+            document.getElementById('modal').style.display = 'flex';
+        }
+        function hideModal() { document.getElementById('modal').style.display = 'none'; }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').innerHTML = text;
+            toast.style.display = 'flex';
+            setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        // Modal التقييمات المعدل (الخط واضح)
+        function showAddGradeModal(subjectId) {
+            const html = `
+            <div class="p-8">
+                <h3 class="text-2xl font-bold mb-6 text-slate-900 dark:text-slate-100">تقييم جديد</h3>
+                <input id="grade-name" placeholder="اسم التقييم" class="w-full bg-white text-slate-900 dark:bg-white dark:text-slate-900 border border-slate-300 dark:border-slate-600 rounded-3xl px-6 py-4 mb-6 focus:outline-none focus:border-teal-400 placeholder:text-slate-400 text-base">
+                <div class="flex gap-4 mb-8">
+                    <div class="flex-1">
+                        <input id="grade-score" type="number" placeholder="الدرجة" class="w-full bg-white text-slate-900 dark:bg-white dark:text-slate-900 border border-slate-300 dark:border-slate-600 rounded-3xl px-6 py-4 focus:outline-none focus:border-teal-400 placeholder:text-slate-400 text-base">
+                    </div>
+                    <div class="flex-1">
+                        <input id="grade-max" type="number" value="100" class="w-full bg-white text-slate-900 dark:bg-white dark:text-slate-900 border border-slate-300 dark:border-slate-600 rounded-3xl px-6 py-4 focus:outline-none focus:border-teal-400 text-base">
+                    </div>
+                </div>
+                <button onclick="addGrade('${subjectId}')" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-3xl text-lg">حفظ</button>
+            </div>`;
+            showModal(html);
+        }
+
+        function addGrade(subjectId) {
+            const name = document.getElementById('grade-name').value.trim();
+            const score = parseFloat(document.getElementById('grade-score').value);
+            const max = parseFloat(document.getElementById('grade-max').value) || 100;
+            if (!name || isNaN(score)) return showToast('يرجى ملء اسم التقييم والدرجة');
+            if (!data.grades[subjectId]) data.grades[subjectId] = [];
+            data.grades[subjectId].push({ name, score, max, date: new Date().toISOString().slice(0,10) });
+            saveData();
+            hideModal();
+            navigateTo('grades');
+            showToast('تم حفظ التقييم ✅');
+        }
+
+        // باقي الدوال (كاملة)
+        function showAddSubjectModal() {
+            const html = `
+            <div class="p-8">
+                <h3 class="text-2xl font-bold mb-6">مادة جديدة</h3>
+                <input id="sub-name" placeholder="اسم المادة" class="w-full border border-slate-300 dark:border-slate-700 rounded-3xl px-6 py-4 mb-6 focus:outline-none focus:border-teal-400">
+                <button onclick="addSubject()" class="w-full py-4 bg-teal-600 text-white rounded-3xl">إضافة</button>
+            </div>`;
+            showModal(html);
+        }
+        function addSubject() {
+            const name = document.getElementById('sub-name').value.trim();
+            if (!name) return;
+            data.subjects.push({ id: 's' + Date.now(), name, color: '#14b8a6', icon: '📖' });
+            saveData();
+            hideModal();
+            navigateTo('subjects');
+            showToast('تمت إضافة المادة ✅');
+        }
+        function deleteSubject(id) {
+            if (!confirm('حذف المادة؟')) return;
+            data.subjects = data.subjects.filter(s => s.id !== id);
+            data.tasks = data.tasks.filter(t => t.subjectId !== id);
+            delete data.grades[id];
+            delete data.notes[id];
+            saveData();
+            navigateTo('subjects');
+        }
+
+        function showAddTaskModal() {
+            const options = data.subjects.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+            const html = `
+            <div class="p-8">
+                <h3 class="font-bold text-2xl mb-6">مهمة جديدة</h3>
+                <input id="task-title" placeholder="عنوان المهمة" class="w-full border rounded-3xl px-6 py-4 mb-6">
+                <select id="task-subject" class="w-full border rounded-3xl px-6 py-4 mb-6">${options}</select>
+                <input id="task-due" type="date" class="w-full border rounded-3xl px-6 py-4">
+                <div class="flex gap-4 mt-8">
+                    <button onclick="hideModal()" class="flex-1 py-4 border rounded-3xl">إلغاء</button>
+                    <button onclick="addTask()" class="flex-1 py-4 bg-teal-600 text-white rounded-3xl">حفظ</button>
+                </div>
+            </div>`;
+            showModal(html);
+        }
+        function addTask() {
+            const title = document.getElementById('task-title').value;
+            const subjectId = document.getElementById('task-subject').value;
+            const due = document.getElementById('task-due').value;
+            if (!title || !subjectId) return;
+            data.tasks.unshift({ id: 't' + Date.now(), title, subjectId, due: due || '2026-04-20', completed: false });
+            saveData();
+            hideModal();
+            navigateTo('tasks');
+        }
+
+        function editTask(id) {
+            const task = data.tasks.find(t => t.id === id);
+            if (!task) return;
+            const options = data.subjects.map(s => `<option value="${s.id}" ${s.id === task.subjectId ? 'selected' : ''}>${s.icon} ${s.name}</option>`).join('');
+            const html = `
+            <div class="p-8">
+                <h3 class="font-bold text-2xl mb-6">تعديل المهمة</h3>
+                <input id="edit-title" value="${task.title}" class="w-full border rounded-3xl px-6 py-4 mb-6">
+                <select id="edit-subject" class="w-full border rounded-3xl px-6 py-4 mb-6">${options}</select>
+                <input id="edit-due" type="date" value="${task.due}" class="w-full border rounded-3xl px-6 py-4">
+                <div class="flex gap-4 mt-8">
+                    <button onclick="deleteTask('${id}');hideModal()" class="flex-1 py-4 text-red-500 border border-red-200 rounded-3xl">حذف</button>
+                    <button onclick="saveEditedTask('${id}')" class="flex-1 py-4 bg-teal-600 text-white rounded-3xl">حفظ</button>
+                </div>
+            </div>`;
+            showModal(html);
+        }
+        function saveEditedTask(id) {
+            const task = data.tasks.find(t => t.id === id);
+            task.title = document.getElementById('edit-title').value;
+            task.subjectId = document.getElementById('edit-subject').value;
+            task.due = document.getElementById('edit-due').value;
+            saveData();
+            hideModal();
+            navigateTo(currentPage);
+        }
+        function toggleTaskComplete(id) {
+            const task = data.tasks.find(t => t.id === id);
+            task.completed = !task.completed;
+            saveData();
+            if (currentPage === 'dashboard' || currentPage === 'tasks') navigateTo(currentPage);
+        }
+        function deleteTask(id) {
+            data.tasks = data.tasks.filter(t => t.id !== id);
+            saveData();
+            navigateTo(currentPage);
+        }
+
+        function showAddLectureModal() {
+            const opts = data.subjects.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+            showModal(`
+            <div class="p-8">
+                <h3 class="text-2xl font-bold mb-6">محاضرة جديدة</h3>
+                <select id="lec-subject" class="w-full border rounded-3xl px-6 py-4 mb-6">${opts}</select>
+                <input id="lec-title" placeholder="عنوان المحاضرة" class="w-full border rounded-3xl px-6 py-4 mb-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <input id="lec-date" type="date" class="border rounded-3xl px-6 py-4">
+                    <input id="lec-time" type="time" value="10:00" class="border rounded-3xl px-6 py-4">
+                </div>
+                <input id="lec-duration" type="number" value="90" placeholder="مدة بالدقائق" class="mt-6 w-full border rounded-3xl px-6 py-4">
+                <button onclick="addLecture()" class="mt-8 w-full bg-teal-600 text-white py-4 rounded-3xl">إضافة</button>
+            </div>`);
+        }
+        function addLecture() {
+            const subjectId = document.getElementById('lec-subject').value;
+            const title = document.getElementById('lec-title').value;
+            const date = document.getElementById('lec-date').value;
+            const time = document.getElementById('lec-time').value;
+            const duration = document.getElementById('lec-duration').value;
+            if (!title || !subjectId || !date) return;
+            data.lectures.unshift({ id: 'l' + Date.now(), subjectId, title, date, time, duration });
+            saveData();
+            hideModal();
+            navigateTo('schedule');
+        }
+        function deleteLecture(id) { data.lectures = data.lectures.filter(l => l.id !== id); saveData(); navigateTo('schedule'); }
+
+        function showAddExamModal() {
+            const opts = data.subjects.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+            showModal(`
+            <div class="p-8">
+                <h3 class="text-2xl font-bold mb-6">امتحان جديد</h3>
+                <select id="exam-subject" class="w-full border rounded-3xl px-6 py-4 mb-6">${opts}</select>
+                <input id="exam-title" placeholder="عنوان الامتحان" class="w-full border rounded-3xl px-6 py-4 mb-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <input id="exam-date" type="date" class="border rounded-3xl px-6 py-4">
+                    <input id="exam-time" type="time" value="09:00" class="border rounded-3xl px-6 py-4">
+                </div>
+                <button onclick="addExam()" class="mt-8 w-full bg-red-600 text-white py-4 rounded-3xl">إضافة</button>
+            </div>`);
+        }
+        function addExam() {
+            const subjectId = document.getElementById('exam-subject').value;
+            const title = document.getElementById('exam-title').value;
+            const date = document.getElementById('exam-date').value;
+            const time = document.getElementById('exam-time').value;
+            if (!title || !subjectId || !date) return;
+            data.exams.unshift({ id: 'e' + Date.now(), subjectId, title, date, time });
+            saveData();
+            hideModal();
+            navigateTo('schedule');
+        }
+        function deleteExam(id) { data.exams = data.exams.filter(e => e.id !== id); saveData(); navigateTo('schedule'); }
+
+        function showAddNoteModal(subjectId) {
+            showModal(`
+            <div class="p-8">
+                <h3 class="text-xl font-bold mb-6">ملاحظة جديدة</h3>
+                <input id="note-title" placeholder="عنوان الملاحظة" class="w-full border rounded-3xl px-6 py-4 mb-6">
+                <textarea id="note-content" rows="7" placeholder="اكتب هنا..." class="w-full border rounded-3xl p-6"></textarea>
+                <button onclick="addNote('${subjectId}')" class="mt-8 w-full py-4 bg-teal-600 text-white rounded-3xl">حفظ الملاحظة</button>
+            </div>`);
+        }
+        function addNote(subjectId) {
+            const title = document.getElementById('note-title').value;
+            const content = document.getElementById('note-content').value;
+            if (!title || !content) return;
+            if (!data.notes[subjectId]) data.notes[subjectId] = [];
+            data.notes[subjectId].push({ id: 'n' + Date.now(), title, content, date: new Date().toISOString().slice(0,10) });
+            saveData();
+            hideModal();
+            if (currentPage === 'notes') navigateTo('notes');
+            else showToast('تم حفظ الملاحظة');
+        }
+        function deleteNote(subjectId, noteId) {
+            data.notes[subjectId] = data.notes[subjectId].filter(n => n.id !== noteId);
+            saveData();
+            if (currentPage === 'notes') navigateTo('notes');
+        }
+
+        function togglePomodoro() {
+            if (pomodoroIsRunning) {
+                clearInterval(pomodoroTimer);
+                pomodoroIsRunning = false;
+            } else {
+                pomodoroIsRunning = true;
+                pomodoroTimer = setInterval(() => {
+                    pomodoroTimeLeft--;
+                    if (pomodoroTimeLeft <= 0) {
+                        clearInterval(pomodoroTimer);
+                        pomodoroIsRunning = false;
+                        pomodoroSessionCount++;
+                        const wasWork = pomodoroMode === 'work';
+                        pomodoroMode = wasWork ? 'break' : 'work';
+                        pomodoroTimeLeft = wasWork ? data.pomodoroSettings.break * 60 : data.pomodoroSettings.work * 60;
+                        showToast(wasWork ? 'استراحة حلوة ☕' : 'رجع للتركيز 🔥');
+                        navigateTo('pomodoro');
+                        return;
+                    }
+                    navigateTo('pomodoro');
+                }, 1000);
+            }
+            navigateTo('pomodoro');
+        }
+        function resetPomodoro() {
+            clearInterval(pomodoroTimer);
+            pomodoroIsRunning = false;
+            pomodoroMode = 'work';
+            pomodoroTimeLeft = data.pomodoroSettings.work * 60;
+            pomodoroSessionCount = 0;
+            navigateTo('pomodoro');
+        }
+        function setPomodoroMode(mode) {
+            pomodoroMode = mode;
+            pomodoroTimeLeft = mode === 'work' ? data.pomodoroSettings.work * 60 : data.pomodoroSettings.break * 60;
+            if (pomodoroIsRunning) { clearInterval(pomodoroTimer); pomodoroIsRunning = false; }
+            navigateTo('pomodoro');
+        }
+
+        function showSearchModal() {
+            showModal(`
+            <div class="p-8">
+                <input id="search-input" onkeyup="if(event.keyCode===13) performGlobalSearch()" placeholder="ابحث في المواد أو المهام أو الملاحظات..." class="w-full h-14 rounded-3xl border px-7 text-lg focus:outline-none focus:border-teal-400">
+                <div id="search-results" class="mt-6 max-h-96 overflow-auto text-sm"></div>
+            </div>`);
+            setTimeout(() => document.getElementById('search-input').focus(), 100);
+        }
+        function performGlobalSearch() {
+            const term = document.getElementById('search-input').value.toLowerCase().trim();
+            if (!term) return;
+            let res = '';
+            data.subjects.filter(s => s.name.toLowerCase().includes(term)).forEach(s => {
+                res += `<div onclick="hideModal(); openSubjectDetail('${s.id}')" class="px-5 py-4 hover:bg-slate-100 rounded-2xl flex items-center gap-3"><span class="text-3xl">${s.icon}</span><div><div class="font-semibold">${s.name}</div><div class="text-xs text-teal-500">مادة</div></div></div>`;
+            });
+            data.tasks.filter(t => t.title.toLowerCase().includes(term)).forEach(t => {
+                res += `<div onclick="hideModal(); editTask('${t.id}')" class="px-5 py-4 hover:bg-slate-100 rounded-2xl flex items-center gap-3"><i class="fa-solid fa-list-check"></i><div><div class="font-semibold">${t.title}</div><div class="text-xs text-teal-500">مهمة</div></div></div>`;
+            });
+            document.getElementById('search-results').innerHTML = res || `<p class="text-center py-12 text-slate-400">لا نتائج</p>`;
+        }
+
+        function initializeApp() {
+            loadData();
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-toggle').innerHTML = `<i class="fa-solid fa-sun"></i>`;
+            }
+            const dateEl = document.getElementById('current-date');
+            dateEl.innerHTML = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            navigateTo('dashboard');
+            console.log('%c✅ StudyHub v3.2 - الكود كامل والخطوط واضحة 100%!', 'color:#14b8a6; font-size:18px; font-weight:700');
+        }
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
